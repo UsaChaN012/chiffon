@@ -95,10 +95,10 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         if isDir.boolValue {
             Access.remember(first)
             files = list(first); index = 0
-            guard !files.isEmpty else { showError("ไม่พบรูปในโฟลเดอร์นี้", first.lastPathComponent); return }
+            guard !files.isEmpty else { showError(T("ไม่พบรูปในโฟลเดอร์นี้", "No pictures in this folder"), first.lastPathComponent); return }
         } else if urls.count > 1 {
             files = urls.filter(Loader.isSupported); index = 0
-            guard !files.isEmpty else { showError("ไฟล์ที่เลือกไม่ใช่รูปที่รองรับ"); return }
+            guard !files.isEmpty else { showError(T("ไฟล์ที่เลือกไม่ใช่รูปที่รองรับ", "The selected file is not a supported picture")); return }
         } else {
             files = list(first.deletingLastPathComponent())
             if let i = files.firstIndex(where: { $0.standardizedFileURL.path == first.standardizedFileURL.path }) { index = i }
@@ -132,7 +132,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     private func unlock() -> Bool {
         guard locked, let u = url else { return true }
         let dir = u.deletingLastPathComponent()
-        guard Access.ensure(dir, "เลือกโฟลเดอร์ \(dir.lastPathComponent) เพื่อดูรูปอื่นในโฟลเดอร์เดียวกัน") else { return false }
+        guard Access.ensure(dir, T("เลือกโฟลเดอร์ \(dir.lastPathComponent) เพื่อดูรูปอื่นในโฟลเดอร์เดียวกัน", "Choose the folder \(dir.lastPathComponent) to see the other pictures in it")) else { return false }
         locked = false
         files = list(dir)
         index = files.firstIndex { $0.standardizedFileURL.path == u.standardizedFileURL.path } ?? 0
@@ -143,7 +143,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     /// Renaming, moving and creating files needs the whole folder.
     private func canChangeFolder(_ u: URL) -> Bool {
         let dir = u.deletingLastPathComponent()
-        return Access.ensure(dir, "เลือกโฟลเดอร์ \(dir.lastPathComponent) เพื่อให้จัดการไฟล์ในนั้นได้")
+        return Access.ensure(dir, T("เลือกโฟลเดอร์ \(dir.lastPathComponent) เพื่อให้จัดการไฟล์ในนั้นได้", "Choose the folder \(dir.lastPathComponent) to let Chiffon manage its files"))
     }
     func step(_ d: Int) {
         guard unlock(), files.count > 1 else { return }
@@ -212,23 +212,29 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     }
     private func stopAnimation() { animation?.invalidate(); animation = nil }
 
+    @objc func setLanguage(_ m: NSMenuItem) {
+        let code = m.representedObject as? String ?? ""
+        Language.chosen = code.isEmpty ? nil : code
+        _ = Message.ask("เปิด Chiffon ใหม่เพื่อเปลี่ยนภาษา", "Reopen Chiffon to change the language.", ["OK"])
+    }
+
     // MARK: Status and info
 
     func refresh() {
-        guard let u = url ?? (canvas.image != nil ? URL(fileURLWithPath: "/รูปใหม่") : nil) else {
-            window.title = "Chiffon"; status.stringValue = "ยังไม่ได้เปิดรูป"; return
+        guard let u = url ?? (canvas.image != nil ? URL(fileURLWithPath: T("/รูปใหม่", "/New picture")) : nil) else {
+            window.title = "Chiffon"; status.stringValue = T("ยังไม่ได้เปิดรูป", "No picture open"); return
         }
         window.title = u.lastPathComponent + (dirty ? " *" : "")
-        guard let img = canvas.image else { status.stringValue = "เปิดไฟล์นี้ไม่ได้  |  \(index + 1)/\(files.count)"; return }
+        guard let img = canvas.image else { status.stringValue = T("เปิดไฟล์นี้ไม่ได้  |  \(index + 1)/\(files.count)", "This file cannot be opened  |  \(index + 1)/\(files.count)"); return }
         var s = ["\(img.width) × \(img.height)", "\(Int((canvas.zoom * 100).rounded()))%"]
         if url != nil {
-            s.append(locked ? "กด → เพื่อดูทั้งโฟลเดอร์" : "\(index + 1)/\(files.count)")
+            s.append(locked ? T("กด → เพื่อดูทั้งโฟลเดอร์", "Press → to see the whole folder") : "\(index + 1)/\(files.count)")
             if let n = (try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? Int64 {
                 s.append(ByteCountFormatter.string(fromByteCount: n, countStyle: .file))
             }
         }
-        if let l = loaded, l.pageCount > 1 { s.append(l.isAnimated ? "ภาพเคลื่อนไหว \(l.pageCount) เฟรม" : "หน้า \(page + 1)/\(l.pageCount)") }
-        if let r = canvas.selection { s.append("เลือก \(Int(r.width)) × \(Int(r.height)) ที่ \(Int(r.minX)), \(Int(r.minY))") }
+        if let l = loaded, l.pageCount > 1 { s.append(l.isAnimated ? T("ภาพเคลื่อนไหว \(l.pageCount) เฟรม", "Animation, \(l.pageCount) frames") : T("หน้า \(page + 1)/\(l.pageCount)", "Page \(page + 1)/\(l.pageCount)")) }
+        if let r = canvas.selection { s.append(T("เลือก \(Int(r.width)) × \(Int(r.height)) ที่ \(Int(r.minX)), \(Int(r.minY))", "Selected \(Int(r.width)) × \(Int(r.height)) at \(Int(r.minX)), \(Int(r.minY))")) }
         status.stringValue = s.joined(separator: "  |  ")
     }
 
@@ -240,35 +246,35 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         let gps = p[kCGImagePropertyGPSDictionary] as? [CFString: Any] ?? [:]
         var rows: [(String, String)] = []
         func add(_ k: String, _ v: Any?) { if let v = v { rows.append((k, "\(v)")) } }
-        add("ไฟล์", url?.path)
-        add("ชนิด", loaded?.typeName)
-        add("ขนาดภาพ", "\(img.width) × \(img.height) (\(String(format: "%.1f", Double(img.width * img.height) / 1e6)) MP)")
-        add("ความลึกสี", "\(img.bitsPerPixel) bit/pixel")
-        add("ความละเอียด", p[kCGImagePropertyDPIWidth].map { "\($0) DPI" })
-        add("โปรไฟล์สี", p[kCGImagePropertyProfileName])
+        add(T("ไฟล์", "File"), url?.path)
+        add(T("ชนิด", "Type"), loaded?.typeName)
+        add(T("ขนาดภาพ", "Dimensions"), "\(img.width) × \(img.height) (\(String(format: "%.1f", Double(img.width * img.height) / 1e6)) MP)")
+        add(T("ความลึกสี", "Color depth"), "\(img.bitsPerPixel) bit/pixel")
+        add(T("ความละเอียด", "Resolution"), p[kCGImagePropertyDPIWidth].map { "\($0) DPI" })
+        add(T("โปรไฟล์สี", "Color profile"), p[kCGImagePropertyProfileName])
         if let u = url, let a = try? FileManager.default.attributesOfItem(atPath: u.path) {
-            add("ขนาดไฟล์", (a[.size] as? Int64).map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) })
-            add("แก้ไขล่าสุด", (a[.modificationDate] as? Date)?.formatted(date: .abbreviated, time: .shortened))
+            add(T("ขนาดไฟล์", "File size"), (a[.size] as? Int64).map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) })
+            add(T("แก้ไขล่าสุด", "Modified"), (a[.modificationDate] as? Date)?.formatted(date: .abbreviated, time: .shortened))
         }
-        add("ถ่ายเมื่อ", exif[kCGImagePropertyExifDateTimeOriginal])
-        add("กล้อง", [tiff[kCGImagePropertyTIFFMake], tiff[kCGImagePropertyTIFFModel]].compactMap { $0 as? String }.joined(separator: " ").nonEmpty)
-        add("เลนส์", exif[kCGImagePropertyExifLensModel])
-        add("รูรับแสง", (exif[kCGImagePropertyExifFNumber] as? Double).map { "f/\($0)" })
-        add("ความเร็วชัตเตอร์", (exif[kCGImagePropertyExifExposureTime] as? Double).map { $0 > 0 && $0 < 1 ? "1/\(Int((1 / $0).rounded())) วินาที" : "\($0) วินาที" })
+        add(T("ถ่ายเมื่อ", "Taken"), exif[kCGImagePropertyExifDateTimeOriginal])
+        add(T("กล้อง", "Camera"), [tiff[kCGImagePropertyTIFFMake], tiff[kCGImagePropertyTIFFModel]].compactMap { $0 as? String }.joined(separator: " ").nonEmpty)
+        add(T("เลนส์", "Lens"), exif[kCGImagePropertyExifLensModel])
+        add(T("รูรับแสง", "Aperture"), (exif[kCGImagePropertyExifFNumber] as? Double).map { "f/\($0)" })
+        add(T("ความเร็วชัตเตอร์", "Shutter speed"), (exif[kCGImagePropertyExifExposureTime] as? Double).map { $0 > 0 && $0 < 1 ? T("1/\(Int((1 / $0).rounded())) วินาที", "1/\(Int((1 / $0).rounded())) s") : T("\($0) วินาที", "\($0) s") })
         add("ISO", (exif[kCGImagePropertyExifISOSpeedRatings] as? [Int])?.first)
-        add("ทางยาวโฟกัส", exif[kCGImagePropertyExifFocalLength].map { "\($0) มม." })
+        add(T("ทางยาวโฟกัส", "Focal length"), exif[kCGImagePropertyExifFocalLength].map { T("\($0) มม.", "\($0) mm") })
         if let la = gps[kCGImagePropertyGPSLatitude] as? Double, let lo = gps[kCGImagePropertyGPSLongitude] as? Double {
             let s = gps[kCGImagePropertyGPSLatitudeRef] as? String == "S" ? -1.0 : 1, w = gps[kCGImagePropertyGPSLongitudeRef] as? String == "W" ? -1.0 : 1
-            add("พิกัด GPS", String(format: "%.5f, %.5f", la * s, lo * w))
+            add(T("พิกัด GPS", "GPS position"), String(format: "%.5f, %.5f", la * s, lo * w))
         }
-        let f = Form("ข้อมูลรูป")
+        let f = Form(T("ข้อมูลรูป", "Image Info"))
         for (k, v) in rows {
             let t = NSTextField(wrappingLabelWithString: v)
             t.isSelectable = true
             t.preferredMaxLayoutWidth = 340
             f.row(k, t)
         }
-        _ = f.run(ok: "ปิด", over: window, cancellable: false)
+        _ = f.run(ok: T("ปิด", "Close"), over: window, cancellable: false)
     }
 
     // MARK: Editing
@@ -277,7 +283,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         guard let old = canvas.image else { return }
         stopAnimation()
         do {
-            guard let new = try f(old) else { throw AppError("แต่งรูปไม่สำเร็จ") }
+            guard let new = try f(old) else { throw AppError(T("แต่งรูปไม่สำเร็จ", "The picture could not be edited")) }
             undoStack.append(Step(image: old, turn: turn))
             turn = turn.flatMap { a in t.map { a.then($0) } }
             if undoStack.count > 20 { undoStack.removeFirst() }
@@ -312,39 +318,39 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     @objc func flipV() { edit(turn: .mirrorV) { Ops.oriented($0, .downMirrored) } }
     @objc func crop() {
         guard let s = canvas.selection else {
-            if canvas.image != nil { showError("ยังไม่ได้เลือกพื้นที่", "ลากเมาส์บนรูปเพื่อเลือกส่วนที่ต้องการก่อน") }
+            if canvas.image != nil { showError(T("ยังไม่ได้เลือกพื้นที่", "Nothing is selected"), T("ลากเมาส์บนรูปเพื่อเลือกส่วนที่ต้องการก่อน", "Drag on the picture to select the part you want first.")) }
             return
         }
         edit { $0.cropping(to: s) }
     }
     @objc func rotateCustom() {
         guard canvas.image != nil else { return }
-        let f = Form("หมุนตามองศา")
+        let f = Form(T("หมุนตามองศา", "Rotate by Angle"))
         let a = f.field("5"), c = NSColorWell()
         c.color = .white
         c.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        f.row("องศา (ตามเข็ม)", a)
-        f.row("สีพื้นหลัง", c)
-        f.note("ใส่ค่าติดลบเพื่อหมุนทวนเข็ม")
+        f.row(T("องศา (ตามเข็ม)", "Degrees (clockwise)"), a)
+        f.row(T("สีพื้นหลัง", "Background"), c)
+        f.note(T("ใส่ค่าติดลบเพื่อหมุนทวนเข็ม", "Use a negative number to rotate counterclockwise"))
         guard f.run(over: window), let d = Double(a.stringValue), d.isFinite else { return }
         edit { try Ops.rotate($0, degrees: d, background: c.color) }
     }
     @objc func addBorder() {
         guard canvas.image != nil else { return }
-        let f = Form("เพิ่มขอบ")
+        let f = Form(T("เพิ่มขอบ", "Add Border"))
         let n = f.field("20"), c = NSColorWell()
         c.color = .white
         c.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        f.row("ความหนา (px)", n)
-        f.row("สี", c)
+        f.row(T("ความหนา (px)", "Thickness (px)"), n)
+        f.row(T("สี", "Color"), c)
         guard f.run(over: window), let v = Int(n.stringValue), v > 0, v <= 20000 else { return }
         edit { try Ops.addBorder($0, v, color: c.color) }
     }
     @objc func resize() {
         guard let img = canvas.image else { return }
         let w0 = Double(img.width), h0 = Double(img.height)
-        let f = Form("ปรับขนาดรูป")
-        let lock = f.check("ล็อกสัดส่วน", true)
+        let f = Form(T("ปรับขนาดรูป", "Resize Picture"))
+        let lock = f.check(T("ล็อกสัดส่วน", "Keep proportions"), true)
         var w: NSTextField!, h: NSTextField!, pc: NSTextField!
         w = f.field("\(img.width)") { s in
             if let v = Double(s), v > 0, lock.state == .on { h.stringValue = "\(max(1, Int((v * h0 / w0).rounded())))"; pc.stringValue = String(format: "%.0f", v / w0 * 100) }
@@ -357,15 +363,15 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
                 w.stringValue = "\(max(1, Int((w0 * v / 100).rounded())))"; h.stringValue = "\(max(1, Int((h0 * v / 100).rounded())))"
             }
         }
-        f.row("กว้าง (px)", w)
-        f.row("สูง (px)", h)
-        f.row("เปอร์เซ็นต์", pc)
+        f.row(T("กว้าง (px)", "Width (px)"), w)
+        f.row(T("สูง (px)", "Height (px)"), h)
+        f.row(T("เปอร์เซ็นต์", "Percent"), pc)
         f.row("", lock)
-        f.note("ขนาดเดิม \(img.width) × \(img.height)")
+        f.note(T("ขนาดเดิม \(img.width) × \(img.height)", "Original size \(img.width) × \(img.height)"))
         guard f.run(over: window) else { return }
-        guard let nw = Int(w.stringValue), let nh = Int(h.stringValue), nw > 0, nh > 0 else { showError("ขนาดไม่ถูกต้อง"); return }
+        guard let nw = Int(w.stringValue), let nh = Int(h.stringValue), nw > 0, nh > 0 else { showError(T("ขนาดไม่ถูกต้อง", "That size is not valid")); return }
         edit { img in
-            guard let r = Ops.resize(img, (nw, nh)) else { throw AppError("ขนาด \(nw) × \(nh) ใหญ่เกินไป") }
+            guard let r = Ops.resize(img, (nw, nh)) else { throw AppError(T("ขนาด \(nw) × \(nh) ใหญ่เกินไป", "A size of \(nw) × \(nh) is too large")) }
             return r
         }
     }
@@ -377,15 +383,15 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         let small = k < 1 ? Ops.resize(img, ResizeSpec.percent(k * 100).target(img.width, img.height)) ?? img : img
         let sx = CGFloat(small.width) / CGFloat(img.width), sy = CGFloat(small.height) / CGFloat(img.height)
         let smallSel = sel.map { CGRect(x: $0.minX * sx, y: $0.minY * sy, width: $0.width * sx, height: $0.height * sy) }
-        let f = Form("ปรับสี")
+        let f = Form(T("ปรับสี", "Adjust Colors"))
         var s: [NSSlider] = []
         func value() -> Adjustments {
             Adjustments(brightness: s[0].doubleValue, contrast: s[1].doubleValue, saturation: s[2].doubleValue,
                         gamma: s[3].doubleValue, warmth: s[4].doubleValue)
         }
         let live = { [canvas] in canvas.preview = Ops.adjust(small, value(), in: smallSel) }
-        for (name, v, lo, hi) in [("ความสว่าง", 0.0, -0.5, 0.5), ("คอนทราสต์", 1, 0.5, 1.5), ("ความอิ่มสี", 1, 0, 2),
-                                  ("แกมมา", 1, 0.3, 1.7), ("โทนอุ่น/เย็น", 0, -100, 100)] {
+        for (name, v, lo, hi) in [(T("ความสว่าง", "Brightness"), 0.0, -0.5, 0.5), (T("คอนทราสต์", "Contrast"), 1, 0.5, 1.5), (T("ความอิ่มสี", "Saturation"), 1, 0, 2),
+                                  (T("แกมมา", "Gamma"), 1, 0.3, 1.7), (T("โทนอุ่น/เย็น", "Warmth"), 0, -100, 100)] {
             let x = f.slider(v, lo, hi, changed: live)
             s.append(x)
             f.row(name, x)
@@ -404,34 +410,34 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     @objc func insertText() {
         guard let img = canvas.image else { return }
         let sel = canvas.selection
-        let f = Form("ใส่ข้อความ")
+        let f = Form(T("ใส่ข้อความ", "Add Text"))
         let t = f.field("", width: 260)
         let size = f.field("\(max(12, img.height / 15))")
-        let fonts = ["ระบบ"] + NSFontManager.shared.availableFontFamilies
+        let fonts = [T("ระบบ", "System")] + NSFontManager.shared.availableFontFamilies
         let font = f.popup(fonts)
         font.widthAnchor.constraint(equalToConstant: 200).isActive = true
-        let bold = f.check("ตัวหนา", true), shadow = f.check("เงา", true)
+        let bold = f.check(T("ตัวหนา", "Bold"), true), shadow = f.check(T("เงา", "Shadow"), true)
         let color = NSColorWell()
         color.color = .white
         color.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        let spots = ["ซ้ายบน", "กลางบน", "ขวาบน", "กึ่งกลาง", "ซ้ายล่าง", "กลางล่าง", "ขวาล่าง"]
-        let pos = f.popup((sel != nil ? ["ในกรอบที่เลือก"] : []) + spots, sel != nil ? 0 : 6)
-        f.row("ข้อความ", t)
-        f.row("ฟอนต์", font)
-        f.row("ขนาด (px)", size, bold, shadow)
-        f.row("สี", color)
-        f.row("ตำแหน่ง", pos)
+        let spots = [T("ซ้ายบน", "Top left"), T("กลางบน", "Top center"), T("ขวาบน", "Top right"), T("กึ่งกลาง", "Center"), T("ซ้ายล่าง", "Bottom left"), T("กลางล่าง", "Bottom center"), T("ขวาล่าง", "Bottom right")]
+        let pos = f.popup((sel != nil ? [T("ในกรอบที่เลือก", "In the selection")] : []) + spots, sel != nil ? 0 : 6)
+        f.row(T("ข้อความ", "Text"), t)
+        f.row(T("ฟอนต์", "Font"), font)
+        f.row(T("ขนาด (px)", "Size (px)"), size, bold, shadow)
+        f.row(T("สี", "Color"), color)
+        f.row(T("ตำแหน่ง", "Position"), pos)
         guard f.run(over: window), !t.stringValue.isEmpty, let pt = Double(size.stringValue), pt >= 1, pt <= 10000 else { return }
         var ft = font.indexOfSelectedItem == 0 ? NSFont.systemFont(ofSize: pt) : NSFont(name: fonts[font.indexOfSelectedItem], size: pt)
             ?? NSFontManager.shared.font(withFamily: fonts[font.indexOfSelectedItem], traits: [], weight: 5, size: pt) ?? .systemFont(ofSize: pt)
         if bold.state == .on { ft = NSFontManager.shared.convert(ft, toHaveTrait: .boldFontMask) }
-        let where_ = pos.titleOfSelectedItem ?? ""
+        let spot = pos.indexOfSelectedItem - (sel != nil ? 1 : 0)      // -1 = in the selection, else an index into spots
         edit { i in
             let W = CGFloat(i.width), H = CGFloat(i.height), m = min(W, H) * 0.03
             return try Ops.drawText(i, t.stringValue, font: ft, color: color.color, shadow: shadow.state == .on) { s in
-                if let r = sel, where_ == "ในกรอบที่เลือก" { return r.origin }
-                let x = where_.hasPrefix("ซ้าย") ? m : where_.hasPrefix("ขวา") ? W - s.width - m : (W - s.width) / 2
-                let y = where_.hasSuffix("บน") ? m : where_.hasSuffix("ล่าง") ? H - s.height - m : (H - s.height) / 2
+                if let r = sel, spot < 0 { return r.origin }
+                let x = [0, 4].contains(spot) ? m : [2, 6].contains(spot) ? W - s.width - m : (W - s.width) / 2
+                let y = spot < 3 ? m : spot > 3 ? H - s.height - m : (H - s.height) / 2
                 return CGPoint(x: x, y: y)
             }
         }
@@ -471,7 +477,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     private func capture(area: Bool) {
         guard settleChanges() else { return }
         guard Capture.allowed() else {
-            showError("ยังไม่ได้รับอนุญาตให้จับหน้าจอ", "เปิดให้ Chiffon ที่ System Settings → Privacy & Security → Screen & System Audio Recording แล้วเปิดแอปใหม่")
+            showError(T("ยังไม่ได้รับอนุญาตให้จับหน้าจอ", "Chiffon may not capture the screen yet"), T("เปิดให้ Chiffon ที่ System Settings → Privacy & Security → Screen & System Audio Recording แล้วเปิดแอปใหม่", "Allow Chiffon in System Settings → Privacy & Security → Screen & System Audio Recording, then reopen the app."))
             return
         }
         Task {
@@ -480,7 +486,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
                 let part = area ? await Capture.choose(img, on: screen) : img
                 window.makeKeyAndOrderFront(nil)
                 if let p = part { showUnsaved(p) }
-            } catch { showError("จับหน้าจอไม่ได้", error.localizedDescription) }
+            } catch { showError(T("จับหน้าจอไม่ได้", "The screen could not be captured"), error.localizedDescription) }
         }
     }
 
@@ -490,8 +496,8 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     func settleChanges() -> Bool {
         guard dirty else { return true }
         stopShow()
-        switch Message.ask("บันทึกการแก้ไขก่อนไหม", "ถ้าไม่บันทึก สิ่งที่แก้ใน \(url?.lastPathComponent ?? "รูปใหม่") จะหายไป",
-                           ["บันทึกเป็น…", "ยกเลิก", "ไม่บันทึก"]) {
+        switch Message.ask(T("บันทึกการแก้ไขก่อนไหม", "Save your changes first?"), T("ถ้าไม่บันทึก สิ่งที่แก้ใน \(url?.lastPathComponent ?? T("รูปใหม่", "New picture")) จะหายไป", "If you do not save, your changes to \(url?.lastPathComponent ?? T("รูปใหม่", "New picture")) will be lost."),
+                           [T("บันทึกเป็น…", "Save As…"), T("ยกเลิก", "Cancel"), T("ไม่บันทึก", "Don't Save")]) {
         case 0: return saveAsDialog()
         case 2: dirty = false; return true
         default: return false
@@ -501,16 +507,16 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         guard let img = canvas.image else { return }
         guard let u = url, let f = OutputFormat.from(u.pathExtension) else { _ = saveAsDialog(); return }
         guard dirty else { return }
-        var warn = "ไฟล์ต้นฉบับจะถูกแทนที่ และย้อนกลับไม่ได้"
-        if let n = loaded?.pageCount, n > 1 { warn += "\nไฟล์นี้มี \(n) เฟรม/หน้า แต่จะเหลือเฉพาะหน้าที่เห็นอยู่" }
+        var warn = T("ไฟล์ต้นฉบับจะถูกแทนที่ และย้อนกลับไม่ได้", "The original file will be replaced. This cannot be undone.")
+        if let n = loaded?.pageCount, n > 1 { warn += T("\nไฟล์นี้มี \(n) เฟรม/หน้า แต่จะเหลือเฉพาะหน้าที่เห็นอยู่", "\nThis file has \(n) frames/pages, but only the one you see will be kept.") }
         var exact: Data?
         if canSaveLossless, let t = turn {
             do {
                 exact = try LosslessJPEG.turned(Data(contentsOf: u), t).data
-                warn = "แค่หมุนหรือกลับด้าน จึงบันทึกแบบไม่เสียคุณภาพ"
-            } catch { warn += "\nต้องบีบอัดใหม่ เพราะ\(error.localizedDescription)" }
+                warn = T("แค่หมุนหรือกลับด้าน จึงบันทึกแบบไม่เสียคุณภาพ", "You only rotated or flipped it, so it will be saved losslessly.")
+            } catch { warn += T("\nต้องบีบอัดใหม่ เพราะ\(error.localizedDescription)", "\nIt has to be compressed again: \(error.localizedDescription).") }
         }
-        guard confirm("บันทึกทับ \(u.lastPathComponent)?", warn, ok: "บันทึกทับ") else { return }
+        guard confirm(T("บันทึกทับ \(u.lastPathComponent)?", "Replace \(u.lastPathComponent)?"), warn, ok: T("บันทึกทับ", "Save")) else { return }
         do {
             if let d = exact { try Saver.write(d, to: u) }
             else { try Saver.save(img, to: u, format: f, quality: 0.95, properties: loaded?.properties ?? [:]) }
@@ -522,16 +528,16 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     private var canSaveLossless: Bool { url.map(LosslessJPEG.isJPEG) == true && turn != nil }
 
     @objc func lossless() {
-        guard let u = url, LosslessJPEG.isJPEG(u) else { showError("ใช้ได้เฉพาะไฟล์ JPG"); return }
-        guard !dirty else { showError("มีการแก้ไขที่ยังไม่ได้บันทึก", "บันทึกหรือย้อนกลับ (⌘Z) ก่อน"); return }
+        guard let u = url, LosslessJPEG.isJPEG(u) else { showError(T("ใช้ได้เฉพาะไฟล์ JPG", "This works with JPG files only")); return }
+        guard !dirty else { showError(T("มีการแก้ไขที่ยังไม่ได้บันทึก", "There are unsaved changes"), T("บันทึกหรือย้อนกลับ (⌘Z) ก่อน", "Save them or undo (⌘Z) first.")); return }
         let sel = canvas.selection
-        let turns: [(String, Turn)] = [("หมุนขวา 90°", .right), ("หมุนซ้าย 90°", .left), ("หมุน 180°", .half), ("กลับซ้ายขวา", .mirrorH), ("กลับบนล่าง", .mirrorV)]
-        let f = Form("แก้ JPG แบบไม่เสียคุณภาพ")
-        let what = f.popup((sel == nil ? [] : ["ครอปตามกรอบที่เลือก"]) + turns.map(\.0))
-        let dest = f.popup(["สร้างไฟล์ใหม่", "บันทึกทับไฟล์เดิม"])
-        f.row("ทำอะไร", what)
-        f.row("บันทึก", dest)
-        f.note(sel == nil ? "ถ้าจะครอป ให้ลากกรอบบนรูปก่อน" : "กรอบครอปอาจกว้างขึ้นไม่เกิน 15 px ในสองด้าน เพื่อให้ตรงกับบล็อกของ JPG")
+        let turns: [(String, Turn)] = [(T("หมุนขวา 90°", "Rotate right 90°"), .right), (T("หมุนซ้าย 90°", "Rotate left 90°"), .left), (T("หมุน 180°", "Rotate 180°"), .half), (T("กลับซ้ายขวา", "Flip horizontally"), .mirrorH), (T("กลับบนล่าง", "Flip vertically"), .mirrorV)]
+        let f = Form(T("แก้ JPG แบบไม่เสียคุณภาพ", "Lossless JPG Edit"))
+        let what = f.popup((sel == nil ? [] : [T("ครอปตามกรอบที่เลือก", "Crop to the selection")]) + turns.map(\.0))
+        let dest = f.popup([T("สร้างไฟล์ใหม่", "Make a new file"), T("บันทึกทับไฟล์เดิม", "Replace the original")])
+        f.row(T("ทำอะไร", "Action"), what)
+        f.row(T("บันทึก", "Save"), dest)
+        f.note(sel == nil ? T("ถ้าจะครอป ให้ลากกรอบบนรูปก่อน", "To crop, first drag a selection on the picture") : T("กรอบครอปอาจกว้างขึ้นไม่เกิน 15 px ในสองด้าน เพื่อให้ตรงกับบล็อกของ JPG", "The crop may grow by up to 15 px on two sides to line up with the JPG blocks"))
         guard f.run(over: window) else { return }
         do {
             let src = try Data(contentsOf: u), i = what.indexOfSelectedItem
@@ -541,10 +547,10 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
             var to = u
             if dest.indexOfSelectedItem == 0, !canChangeFolder(u) { return }
             if dest.indexOfSelectedItem == 0 { to = Saver.uniqueURL(u) }
-            else if sel != nil, i == 0, !confirm("บันทึกทับ \(u.lastPathComponent)?", "ส่วนที่อยู่นอกกรอบจะหายไป และย้อนกลับไม่ได้", ok: "บันทึกทับ") { return }
+            else if sel != nil, i == 0, !confirm(T("บันทึกทับ \(u.lastPathComponent)?", "Replace \(u.lastPathComponent)?"), T("ส่วนที่อยู่นอกกรอบจะหายไป และย้อนกลับไม่ได้", "Everything outside the selection will be lost. This cannot be undone."), ok: T("บันทึกทับ", "Save")) { return }
             try Saver.write(out, to: to)
             showSaved(to)
-        } catch { showError("ทำแบบไม่เสียคุณภาพไม่ได้", error.localizedDescription) }
+        } catch { showError(T("ทำแบบไม่เสียคุณภาพไม่ได้", "This cannot be done losslessly"), error.localizedDescription) }
     }
     private func showSaved(_ out: URL) {
         files = list(out.deletingLastPathComponent())
@@ -564,7 +570,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         let form = SaveOptions(formats: formats, start: start, panel: p, lossless: canSaveLossless)
         p.accessoryView = form.view
         p.directoryURL = url?.deletingLastPathComponent()
-        p.nameFieldStringValue = (url?.deletingPathExtension().lastPathComponent ?? "รูปใหม่") + "." + start.rawValue
+        p.nameFieldStringValue = (url?.deletingPathExtension().lastPathComponent ?? T("รูปใหม่", "New picture")) + "." + start.rawValue
         form.sync()
         guard p.runModal() == .OK, let out = p.url else { return false }
         do {
@@ -580,11 +586,11 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
 
     @objc func trash() {
         guard let u = url, canChangeFolder(u) else { return }
-        guard confirm("ย้าย \(u.lastPathComponent) ไปถังขยะ?", "กู้คืนได้จากถังขยะ", ok: "ย้ายไปถังขยะ") else { return }
+        guard confirm(T("ย้าย \(u.lastPathComponent) ไปถังขยะ?", "Move \(u.lastPathComponent) to the Trash?"), T("กู้คืนได้จากถังขยะ", "You can get it back from the Trash."), ok: T("ย้ายไปถังขยะ", "Move to Trash")) else { return }
         do {
             try FileManager.default.trashItem(at: u, resultingItemURL: nil)
             removeCurrent()
-        } catch { showError("ลบไม่ได้", error.localizedDescription) }
+        } catch { showError(T("ลบไม่ได้", "Could not delete"), error.localizedDescription) }
     }
     private func removeCurrent() {
         dirty = false
@@ -594,12 +600,12 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     }
     @objc func rename() {
         guard let u = url, settleChanges(), canChangeFolder(u) else { return }
-        let f = Form("เปลี่ยนชื่อไฟล์")
+        let f = Form(T("เปลี่ยนชื่อไฟล์", "Rename File"))
         let t = f.field(u.deletingPathExtension().lastPathComponent, width: 280)
-        f.row("ชื่อใหม่", t, NSTextField(labelWithString: "." + u.pathExtension))
+        f.row(T("ชื่อใหม่", "New name"), t, NSTextField(labelWithString: "." + u.pathExtension))
         guard f.run(over: window) else { return }
         let name = t.stringValue.replacingOccurrences(of: "/", with: "-")
-        guard !name.isEmpty, !name.hasPrefix(".") else { showError("ชื่อไม่ถูกต้อง"); return }
+        guard !name.isEmpty, !name.hasPrefix(".") else { showError(T("ชื่อไม่ถูกต้อง", "That name is not valid")); return }
         let to = u.deletingLastPathComponent().appendingPathComponent(name).appendingPathExtension(u.pathExtension)
         guard to.path != u.path else { return }
         do {
@@ -607,7 +613,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
             files[index] = to
             filesChanged(select: to)
             loadCurrent()
-        } catch { showError("เปลี่ยนชื่อไม่ได้", error.localizedDescription) }
+        } catch { showError(T("เปลี่ยนชื่อไม่ได้", "Could not rename"), error.localizedDescription) }
     }
     @objc func copyTo() { transfer(move: false) }
     @objc func moveTo() { transfer(move: true) }
@@ -615,14 +621,14 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         guard let u = url, settleChanges(), !move || canChangeFolder(u) else { return }
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
-        p.prompt = move ? "ย้ายมาที่นี่" : "คัดลอกมาที่นี่"
+        p.prompt = move ? T("ย้ายมาที่นี่", "Move Here") : T("คัดลอกมาที่นี่", "Copy Here")
         guard p.runModal() == .OK, let dir = p.url else { return }
         if move, dir.standardizedFileURL.path == u.deletingLastPathComponent().standardizedFileURL.path { return }
         let to = Saver.uniqueURL(dir.appendingPathComponent(u.lastPathComponent))
         do {
             if move { try FileManager.default.moveItem(at: u, to: to); removeCurrent() }
             else { try FileManager.default.copyItem(at: u, to: to) }
-        } catch { showError(move ? "ย้ายไม่ได้" : "คัดลอกไม่ได้", error.localizedDescription) }
+        } catch { showError(move ? T("ย้ายไม่ได้", "Could not move") : T("คัดลอกไม่ได้", "Could not copy"), error.localizedDescription) }
     }
     @objc func openDialog() {
         let p = NSOpenPanel()
@@ -634,8 +640,8 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     @objc func reveal() { if let u = url { NSWorkspace.shared.activateFileViewerSelecting([u]) } }
     @objc func setWallpaper() {
         guard let u = url, let s = window.screen else { return }
-        guard confirm("ตั้งรูปนี้เป็นภาพพื้นหลัง?", u.lastPathComponent, ok: "ตั้งเป็นพื้นหลัง") else { return }
-        do { try NSWorkspace.shared.setDesktopImageURL(u, for: s) } catch { showError("ตั้งพื้นหลังไม่ได้", error.localizedDescription) }
+        guard confirm(T("ตั้งรูปนี้เป็นภาพพื้นหลัง?", "Use this picture as the wallpaper?"), u.lastPathComponent, ok: T("ตั้งเป็นพื้นหลัง", "Set Wallpaper")) else { return }
+        do { try NSWorkspace.shared.setDesktopImageURL(u, for: s) } catch { showError(T("ตั้งพื้นหลังไม่ได้", "Could not set the wallpaper"), error.localizedDescription) }
     }
     @objc func printImage() {
         guard let img = canvas.image else { return }
@@ -685,14 +691,14 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     @objc func slideshow() {
         if show != nil { stopShow(); return }
         guard unlock() else { return }
-        guard files.count > 1 else { showError("ต้องมีรูปอย่างน้อย 2 รูปในโฟลเดอร์"); return }
+        guard files.count > 1 else { showError(T("ต้องมีรูปอย่างน้อย 2 รูปในโฟลเดอร์", "The folder needs at least 2 pictures")); return }
         guard settleChanges() else { return }
-        let f = Form("สไลด์โชว์")
-        let s = f.field("4"), r = f.check("สุ่มลำดับ", false), l = f.check("วนซ้ำ", true), full = f.check("เต็มจอ", true)
-        f.row("เปลี่ยนรูปทุก (วินาที)", s)
+        let f = Form(T("สไลด์โชว์", "Slideshow"))
+        let s = f.field("4"), r = f.check(T("สุ่มลำดับ", "Shuffle"), false), l = f.check(T("วนซ้ำ", "Repeat"), true), full = f.check(T("เต็มจอ", "Full screen"), true)
+        f.row(T("เปลี่ยนรูปทุก (วินาที)", "Change every (seconds)"), s)
         f.row("", r); f.row("", l); f.row("", full)
-        f.note("กด Esc หรือ W เพื่อหยุด")
-        guard f.run(ok: "เริ่ม", over: window), let sec = Double(s.stringValue), sec >= 0.2, sec <= 86400 else { return }
+        f.note(T("กด Esc หรือ W เพื่อหยุด", "Press Esc or W to stop"))
+        guard f.run(ok: T("เริ่ม", "Start"), over: window), let sec = Double(s.stringValue), sec >= 0.2, sec <= 86400 else { return }
         startShow(sec, random: r.state == .on, loop: l.state == .on)
         if full.state == .on, !window.styleMask.contains(.fullScreen) { toggleFull() }
     }
@@ -781,6 +787,7 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
         if NSApp.modalWindow != nil { return false }
         let has = canvas.image != nil
         switch m.action {
+        case #selector(setLanguage(_:)): m.state = (m.representedObject as? String ?? "") == (Language.chosen ?? "") ? .on : .off; return true
         case #selector(setSort(_:)): m.state = m.tag == sort.rawValue ? .on : .off; return true
         case #selector(openDialog), #selector(openBatch), #selector(captureArea), #selector(captureScreen), #selector(toggleFull): return true
         case #selector(nextFile), #selector(prevFile), #selector(slideshow): return files.count > 1 || locked
@@ -795,21 +802,21 @@ final class Viewer: NSObject, NSWindowDelegate, NSToolbarDelegate, NSMenuItemVal
     }
 
     private static let tools: [(String, String, String, Selector)] = [
-        ("open", "เปิด (O)", "folder", #selector(openDialog)),
-        ("thumbs", "ภาพย่อ (T)", "square.grid.2x2", #selector(openThumbs)),
-        ("save", "บันทึกเป็น (S)", "square.and.arrow.down", #selector(saveAs)),
-        ("trash", "ย้ายไปถังขยะ (⌘⌫)", "trash", #selector(trash)),
-        ("prev", "รูปก่อนหน้า (←)", "chevron.left", #selector(prevFile)),
-        ("next", "รูปถัดไป (→)", "chevron.right", #selector(nextFile)),
-        ("out", "ซูมออก (−)", "minus.magnifyingglass", #selector(zoomOut)),
-        ("in", "ซูมเข้า (+)", "plus.magnifyingglass", #selector(zoomIn)),
-        ("left", "หมุนซ้าย (L)", "rotate.left", #selector(rotateLeft)),
-        ("right", "หมุนขวา (R)", "rotate.right", #selector(rotateRight)),
-        ("crop", "ครอปตามกรอบ (⌘Y)", "crop", #selector(crop)),
-        ("adjust", "ปรับสี (⇧G)", "slider.horizontal.3", #selector(adjustColors)),
-        ("info", "ข้อมูลรูป (I)", "info.circle", #selector(showInfo)),
-        ("show", "สไลด์โชว์ (W)", "play.rectangle", #selector(slideshow)),
-        ("batch", "แปลงหลายไฟล์ (B)", "square.stack.3d.down.right", #selector(openBatch))]
+        ("open", T("เปิด (O)", "Open (O)"), "folder", #selector(openDialog)),
+        ("thumbs", T("ภาพย่อ (T)", "Thumbnails (T)"), "square.grid.2x2", #selector(openThumbs)),
+        ("save", T("บันทึกเป็น (S)", "Save As (S)"), "square.and.arrow.down", #selector(saveAs)),
+        ("trash", T("ย้ายไปถังขยะ (⌘⌫)", "Move to Trash (⌘⌫)"), "trash", #selector(trash)),
+        ("prev", T("รูปก่อนหน้า (←)", "Previous (←)"), "chevron.left", #selector(prevFile)),
+        ("next", T("รูปถัดไป (→)", "Next (→)"), "chevron.right", #selector(nextFile)),
+        ("out", T("ซูมออก (−)", "Zoom Out (−)"), "minus.magnifyingglass", #selector(zoomOut)),
+        ("in", T("ซูมเข้า (+)", "Zoom In (+)"), "plus.magnifyingglass", #selector(zoomIn)),
+        ("left", T("หมุนซ้าย (L)", "Rotate Left (L)"), "rotate.left", #selector(rotateLeft)),
+        ("right", T("หมุนขวา (R)", "Rotate Right (R)"), "rotate.right", #selector(rotateRight)),
+        ("crop", T("ครอปตามกรอบ (⌘Y)", "Crop to Selection (⌘Y)"), "crop", #selector(crop)),
+        ("adjust", T("ปรับสี (⇧G)", "Adjust Colors (⇧G)"), "slider.horizontal.3", #selector(adjustColors)),
+        ("info", T("ข้อมูลรูป (I)", "Image Info (I)"), "info.circle", #selector(showInfo)),
+        ("show", T("สไลด์โชว์ (W)", "Slideshow (W)"), "play.rectangle", #selector(slideshow)),
+        ("batch", T("แปลงหลายไฟล์ (B)", "Batch Convert (B)"), "square.stack.3d.down.right", #selector(openBatch))]
 
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] {
         Self.tools.map { NSToolbarItem.Identifier($0.0) }
@@ -834,8 +841,8 @@ final class SaveOptions: NSObject {
     let view = NSStackView()
     let popup = NSPopUpButton()
     let slider = NSSlider(value: 90, minValue: 10, maxValue: 100, target: nil, action: nil)
-    let meta = NSButton(checkboxWithTitle: "เก็บข้อมูลกล้อง/GPS ไว้", target: nil, action: nil)
-    private let exact = NSButton(checkboxWithTitle: "ไม่บีบอัดใหม่", target: nil, action: nil)
+    let meta = NSButton(checkboxWithTitle: T("เก็บข้อมูลกล้อง/GPS ไว้", "Keep camera/GPS data"), target: nil, action: nil)
+    private let exact = NSButton(checkboxWithTitle: T("ไม่บีบอัดใหม่", "Lossless"), target: nil, action: nil)
     private let canBeExact: Bool
     var isLossless: Bool { canBeExact && format == .jpg && exact.state == .on }
     private let label = NSTextField(labelWithString: "")
@@ -862,9 +869,9 @@ final class SaveOptions: NSObject {
         if let t = UTTypeFor(format) { panel?.allowedContentTypes = [t] }
         exact.isEnabled = format == .jpg
         slider.isEnabled = format.hasQuality && !isLossless
-        label.stringValue = format.hasQuality ? "คุณภาพ \(Int(slider.doubleValue))" : "ไม่บีบทิ้ง"
-        if isLossless { label.stringValue = "เท่าเดิม" }
-        if format == .gif { label.stringValue = "256 สี" }
+        label.stringValue = format.hasQuality ? T("คุณภาพ \(Int(slider.doubleValue))", "Quality \(Int(slider.doubleValue))") : T("ไม่บีบทิ้ง", "Lossless")
+        if isLossless { label.stringValue = T("เท่าเดิม", "Unchanged") }
+        if format == .gif { label.stringValue = T("256 สี", "256 colors") }
     }
 }
 

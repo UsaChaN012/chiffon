@@ -73,10 +73,10 @@ final class Form: NSObject, NSWindowDelegate {
     }
 
     /// Shows the dialog and returns true when the user confirms.
-    func run(ok: String = "ตกลง", over parent: NSWindow?, aside: Bool = false, cancellable: Bool = true) -> Bool {
+    func run(ok: String = T("ตกลง", "OK"), over parent: NSWindow?, aside: Bool = false, cancellable: Bool = true) -> Bool {
         let okB = NSButton(title: ok, target: self, action: #selector(accept))
         okB.keyEquivalent = "\r"
-        let cancel = NSButton(title: "ยกเลิก", target: self, action: #selector(reject))
+        let cancel = NSButton(title: T("ยกเลิก", "Cancel"), target: self, action: #selector(reject))
         cancel.keyEquivalent = "\u{1b}"
         let buttons = NSStackView(views: cancellable ? [cancel, okB] : [okB])
         if !cancellable { okB.keyEquivalent = "\u{1b}" }
@@ -140,7 +140,7 @@ final class Message: NSObject, NSWindowDelegate {
     private var pressed = 0
 
     /// Returns the index of the pressed button. The first button answers Return, "ยกเลิก" answers Esc.
-    static func ask(_ title: String, _ detail: String = "", _ buttons: [String] = ["ตกลง"]) -> Int { Message().run(title, detail, buttons) }
+    static func ask(_ title: String, _ detail: String = "", _ buttons: [String] = [T("ตกลง", "OK")]) -> Int { Message().run(title, detail, buttons) }
 
     private func run(_ title: String, _ detail: String, _ buttons: [String]) -> Int {
         panel.isReleasedWhenClosed = false
@@ -154,7 +154,7 @@ final class Message: NSObject, NSWindowDelegate {
         let row = NSStackView(views: buttons.enumerated().reversed().map { i, name in
             let b = NSButton(title: name, target: self, action: #selector(press(_:)))
             b.tag = i
-            if i == 0 { b.keyEquivalent = "\r" } else if name == "ยกเลิก" { b.keyEquivalent = "\u{1b}" }
+            if i == 0 { b.keyEquivalent = "\r" } else if name == T("ยกเลิก", "Cancel") { b.keyEquivalent = "\u{1b}" }
             return b
         })
         let box = NSView()
@@ -181,7 +181,7 @@ final class Message: NSObject, NSWindowDelegate {
 }
 
 @MainActor
-func showError(_ text: String, _ detail: String = "") { _ = Message.ask(text, detail) }
+func showError(_ text: String, _ detail: String = "") { _ = Message.ask(text, detail.prefix(1).uppercased() + detail.dropFirst()) }
 
 @MainActor
-func confirm(_ text: String, _ detail: String, ok: String) -> Bool { Message.ask(text, detail, [ok, "ยกเลิก"]) == 0 }
+func confirm(_ text: String, _ detail: String, ok: String) -> Bool { Message.ask(text, detail, [ok, T("ยกเลิก", "Cancel")]) == 0 }

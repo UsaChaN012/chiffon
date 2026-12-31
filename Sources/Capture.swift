@@ -10,10 +10,10 @@ enum Capture {
 
     /// The display under the pointer, without this app's own windows.
     static func screen() async throws -> (CGImage, NSScreen) {
-        guard let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { throw AppError("ไม่พบหน้าจอ") }
+        guard let s = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { throw AppError(T("ไม่พบหน้าจอ", "No screen found")) }
         let id = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-        guard let d = content.displays.first(where: { $0.displayID == id }) else { throw AppError("ไม่พบหน้าจอ") }
+        guard let d = content.displays.first(where: { $0.displayID == id }) else { throw AppError(T("ไม่พบหน้าจอ", "No screen found")) }
         let me = content.applications.filter { $0.processID == getpid() }
         let c = SCStreamConfiguration()
         c.width = Int(s.frame.width * s.backingScaleFactor)

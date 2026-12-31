@@ -12,7 +12,7 @@
 
 แอปรุ่นนี้ยังไม่ได้ผ่านการ notarize จาก Apple ครั้งแรก macOS จะไม่ยอมเปิด ให้ไปที่ System Settings → Privacy & Security แล้วกด Open Anyway
 
-SHA-256: `c281cced94c78fef3bbf3f2238834c19a3f88a8aa0b216ecd64e9c46a9d39d98`
+SHA-256: `2610042092dbc6bf939e696f94b01d3666b7aa76fcb88c68617ca4de50a2e198`
 
 ## ทำอะไรได้
 
@@ -20,6 +20,7 @@ SHA-256: `c281cced94c78fef3bbf3f2238834c19a3f88a8aa0b216ecd64e9c46a9d39d98`
 - หมุน พลิก และครอป JPG โดยไม่บีบอัดใหม่
 - แปลงไฟล์ ย่อขนาด และเปลี่ยนชื่อทีละหลายรูป
 - ปรับสี ใส่เอฟเฟกต์ ใส่ข้อความ เพิ่มขอบ และจับภาพหน้าจอ
+- เมนูภาษาไทยและอังกฤษ เลือกตามภาษาของเครื่อง หรือเปลี่ยนเองที่เมนู Chiffon → ภาษา / Language
 - ทำงานใน App Sandbox และไม่ได้ขอสิทธิ์ใช้อินเทอร์เน็ต
 
 ## สร้างจากซอร์ส
@@ -36,4 +37,4 @@ SHA-256: `c281cced94c78fef3bbf3f2238834c19a3f88a8aa0b216ecd64e9c46a9d39d98`
 
 ## In English
 
-Chiffon is a fast, native image viewer for Apple silicon Macs (macOS 14+), with lossless JPEG rotation and cropping, batch conversion and renaming. The interface is in Thai. This build is not notarized yet, so macOS asks you to allow it in System Settings → Privacy & Security the first time.
+Chiffon is a fast, native image viewer for Apple silicon Macs (macOS 14+), with lossless JPEG rotation and cropping, batch conversion and renaming. The interface is in English and Thai: it follows your Mac, or choose one in the Chiffon menu under Language. This build is not notarized yet, so macOS asks you to allow it in System Settings → Privacy & Security the first time.

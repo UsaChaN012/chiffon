@@ -40,7 +40,7 @@ enum Access {
         if canList(dir) { return true }
         guard let u = pick(dir, why) else { return false }
         guard covers(u, dir) else {
-            showError("ต้องเลือกโฟลเดอร์ \(dir.lastPathComponent)", "โฟลเดอร์ที่เลือกไม่มีรูปที่กำลังเปิดอยู่")
+            showError(T("ต้องเลือกโฟลเดอร์ \(dir.lastPathComponent)", "Choose the folder \(dir.lastPathComponent)"), T("โฟลเดอร์ที่เลือกไม่มีรูปที่กำลังเปิดอยู่", "The folder you chose does not contain the open picture."))
             return false
         }
         remember(u)
@@ -52,8 +52,8 @@ enum Access {
         p.canChooseDirectories = true
         p.canChooseFiles = false
         p.directoryURL = dir
-        p.message = why + "\nChiffon จะจำโฟลเดอร์นี้ไว้ ไม่ถามซ้ำ"
-        p.prompt = "อนุญาต"
+        p.message = why + T("\nChiffon จะจำโฟลเดอร์นี้ไว้ ไม่ถามซ้ำ", "\nChiffon remembers this folder and will not ask again.")
+        p.prompt = T("อนุญาต", "Allow")
         return p.runModal() == .OK ? p.url : nil
     }
 }

@@ -90,7 +90,7 @@ final class Canvas: NSView {
         bounds.fill()
         guard let img = preview ?? image, let c = NSGraphicsContext.current?.cgContext else {
             let p = NSMutableParagraphStyle(); p.alignment = .center
-            let s = NSAttributedString(string: "ลากรูปหรือโฟลเดอร์มาวางที่นี่\nหรือกด O เพื่อเปิดไฟล์", attributes: [
+            let s = NSAttributedString(string: T("ลากรูปหรือโฟลเดอร์มาวางที่นี่\nหรือกด O เพื่อเปิดไฟล์", "Drop a picture or folder here\nor press O to open a file"), attributes: [
                 .font: NSFont.systemFont(ofSize: 17), .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: p])
             s.draw(in: CGRect(x: 0, y: bounds.midY - 26, width: bounds.width, height: 60))
             return

@@ -36,7 +36,7 @@ final class ThumbsWindow: NSObject, NSCollectionViewDataSource, NSCollectionView
         grid.delegate = self
         grid.onOpen = { [weak self] in self?.openSelected() }
         let m = NSMenu()
-        for (t, a) in [("เปิดดู", #selector(openSelected)), ("ส่งไปแปลงไฟล์ / เปลี่ยนชื่อ", #selector(toBatch)), ("แสดงใน Finder", #selector(reveal))] {
+        for (t, a) in [(T("เปิดดู", "Open"), #selector(openSelected)), (T("ส่งไปแปลงไฟล์ / เปลี่ยนชื่อ", "Batch Convert / Rename"), #selector(toBatch)), (T("แสดงใน Finder", "Show in Finder"), #selector(reveal))] {
             m.addItem(withTitle: t, action: a, keyEquivalent: "").target = self
         }
         grid.menu = m
@@ -49,7 +49,7 @@ final class ThumbsWindow: NSObject, NSCollectionViewDataSource, NSCollectionView
     func reload() {
         guard let w = window else { return }
         shown = viewer.files
-        w.title = "ภาพย่อ – \(viewer.url?.deletingLastPathComponent().lastPathComponent ?? "") (\(shown.count))"
+        w.title = T("ภาพย่อ – \(viewer.url?.deletingLastPathComponent().lastPathComponent ?? "") (\(shown.count))", "Thumbnails – \(viewer.url?.deletingLastPathComponent().lastPathComponent ?? "") (\(shown.count))")
         cache.removeAllObjects()
         grid.reloadData()
         grid.layoutSubtreeIfNeeded()

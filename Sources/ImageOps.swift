@@ -30,13 +30,13 @@ enum Loader {
         if type?.conforms(to: .pdf) == true { return try loadPDF(url, page: page) }
         if type?.conforms(to: .svg) == true { return try loadVector(url) }
         guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(src) > 0 else {
-            throw AppError("เปิดไฟล์นี้ไม่ได้: \(url.lastPathComponent)")
+            throw AppError(T("เปิดไฟล์นี้ไม่ได้: \(url.lastPathComponent)", "This file cannot be opened: \(url.lastPathComponent)"))
         }
         let count = CGImageSourceGetCount(src)
         let opts = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
         let index = min(max(page, 0), count - 1)
         guard var cg = CGImageSourceCreateImageAtIndex(src, index, opts) else {
-            throw AppError("อ่านรูปไม่ได้: \(url.lastPathComponent)")
+            throw AppError(T("อ่านรูปไม่ได้: \(url.lastPathComponent)", "The picture cannot be read: \(url.lastPathComponent)"))
         }
         let props = CGImageSourceCopyPropertiesAtIndex(src, index, nil) as? [CFString: Any] ?? [:]
         if let o = props[kCGImagePropertyOrientation] as? UInt32, o > 1,
@@ -88,7 +88,7 @@ enum Loader {
     private static func loadPDF(_ url: URL, page: Int) throws -> LoadedImage {
         guard let doc = CGPDFDocument(url as CFURL), doc.numberOfPages > 0,
               let p = doc.page(at: min(max(page, 0), doc.numberOfPages - 1) + 1) else {
-            throw AppError("เปิด PDF ไม่ได้: \(url.lastPathComponent)")
+            throw AppError(T("เปิด PDF ไม่ได้: \(url.lastPathComponent)", "The PDF cannot be opened: \(url.lastPathComponent)"))
         }
         let box = p.getBoxRect(.cropBox)
         let turned = p.rotationAngle % 180 != 0
@@ -106,7 +106,7 @@ enum Loader {
 
     private static func loadVector(_ url: URL) throws -> LoadedImage {
         guard let img = NSImage(contentsOf: url), img.size.width > 0, img.size.height > 0 else {
-            throw AppError("เปิด SVG ไม่ได้: \(url.lastPathComponent)")
+            throw AppError(T("เปิด SVG ไม่ได้: \(url.lastPathComponent)", "The SVG cannot be opened: \(url.lastPathComponent)"))
         }
         let k = min(2, 8000 / max(img.size.width, img.size.height))
         let w = max(1, Int(img.size.width * k)), h = max(1, Int(img.size.height * k))
@@ -159,7 +159,7 @@ enum Saver {
                      properties: [CFString: Any] = [:], keepMetadata: Bool = true) throws {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, format.uti as CFString, 1, nil) else {
-            throw AppError("macOS เครื่องนี้เขียนไฟล์ \(format.rawValue.uppercased()) ไม่ได้")
+            throw AppError(T("macOS เครื่องนี้เขียนไฟล์ \(format.rawValue.uppercased()) ไม่ได้", "This version of macOS cannot write \(format.rawValue.uppercased()) files"))
         }
         var p: [CFString: Any] = [:]
         if keepMetadata {
@@ -184,7 +184,7 @@ enum Saver {
         if format.hasQuality { p[kCGImageDestinationLossyCompressionQuality] = quality }
         let out = format.needsOpaque && Ops.hasAlpha(image) ? try Ops.flattened(image) : image
         CGImageDestinationAddImage(dest, out, p as CFDictionary)
-        guard CGImageDestinationFinalize(dest) else { throw AppError("บันทึกไม่สำเร็จ: \(url.lastPathComponent)") }
+        guard CGImageDestinationFinalize(dest) else { throw AppError(T("บันทึกไม่สำเร็จ: \(url.lastPathComponent)", "Could not save: \(url.lastPathComponent)")) }
         try write(data as Data, to: url)
     }
 
@@ -243,9 +243,21 @@ struct Adjustments {
 }
 
 enum Effect: String, CaseIterable {
-    case gray = "ขาวดำ", negative = "กลับสี (Negative)", sepia = "ซีเปีย", sharpen = "เพิ่มความคม"
-    case blur = "เบลอ", pixelate = "โมเสก", noise = "ลดจุดรบกวน", vignette = "ขอบมืด"
-    case auto = "ปรับสีอัตโนมัติ", redEye = "ลบตาแดง"
+    case gray, negative, sepia, sharpen, blur, pixelate, noise, vignette, auto, redEye
+    var name: String {
+        switch self {
+        case .gray: return T("ขาวดำ", "Black & White")
+        case .negative: return T("กลับสี (Negative)", "Negative")
+        case .sepia: return T("ซีเปีย", "Sepia")
+        case .sharpen: return T("เพิ่มความคม", "Sharpen")
+        case .blur: return T("เบลอ", "Blur")
+        case .pixelate: return T("โมเสก", "Pixelate")
+        case .noise: return T("ลดจุดรบกวน", "Reduce Noise")
+        case .vignette: return T("ขอบมืด", "Vignette")
+        case .auto: return T("ปรับสีอัตโนมัติ", "Auto Adjust Colors")
+        case .redEye: return T("ลบตาแดง", "Remove Red Eye")
+        }
+    }
 }
 
 enum Ops {
@@ -263,7 +275,7 @@ enum Ops {
         guard w > 0, h > 0, w <= 60000, h <= 60000, w * h <= 600_000_000,
               let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: s,
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            throw AppError("ขนาดรูป \(w) × \(h) ใหญ่เกินไป")
+            throw AppError(T("ขนาดรูป \(w) × \(h) ใหญ่เกินไป", "A picture of \(w) × \(h) is too large"))
         }
         c.interpolationQuality = .high
         return c
@@ -271,7 +283,7 @@ enum Ops {
     static func flattened(_ i: CGImage) throws -> CGImage {
         guard let c = CGContext(data: nil, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: space(i), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
-            throw AppError("หน่วยความจำไม่พอ")
+            throw AppError(T("หน่วยความจำไม่พอ", "Not enough memory"))
         }
         let r = CGRect(x: 0, y: 0, width: i.width, height: i.height)
         c.setFillColor(.white); c.fill(r); c.draw(i, in: r)

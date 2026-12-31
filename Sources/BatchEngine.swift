@@ -70,11 +70,11 @@ struct BatchJob {
                     let t = resize.target(img.width, img.height)
                     let grows = t.0 > img.width || t.1 > img.height
                     if t != (img.width, img.height), !(grows && neverEnlarge) {
-                        guard let x = Ops.resize(img, t) else { throw AppError("ย่อรูปไม่สำเร็จ") }
+                        guard let x = Ops.resize(img, t) else { throw AppError(T("ย่อรูปไม่สำเร็จ", "The picture could not be resized")) }
                         img = x
                     }
                     if let e = effect {
-                        guard let x = Ops.effect(img, e) else { throw AppError("ใส่เอฟเฟกต์ไม่สำเร็จ") }
+                        guard let x = Ops.effect(img, e) else { throw AppError(T("ใส่เอฟเฟกต์ไม่สำเร็จ", "The effect could not be applied")) }
                         img = x
                     }
                     let f = format ?? OutputFormat.from(url.pathExtension) ?? .jpg

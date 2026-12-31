@@ -244,7 +244,23 @@ MainActor.assumeIsolated {
                                  context: nil, characters: "พ", charactersIgnoringModifiers: "พ", isARepeat: false, keyCode: code)!
         v.canvas.keyDown(with: e)
     }
+    var foreign: [String] = []      // texts in the wrong language, or cut off
+    @MainActor func inspect(_ s: String, _ place: String) {
+        let hasThai = s.unicodeScalars.contains { (0xE00...0xE7F).contains($0.value) }
+        if hasThai, !Language.thai, s != "ไทย", s != "ภาษา / Language", s != "สวัสดี" { foreign.append("\(place): \(s)") }
+    }
     @MainActor func shot(_ w: NSWindow, _ name: String) {
+        func walk(_ x: NSView) {
+            if let t = x as? NSTextField {
+                inspect(t.stringValue, name)
+                if !t.isEditable, t.lineBreakMode != .byTruncatingMiddle, t.lineBreakMode != .byTruncatingTail, !t.isHidden, t.maximumNumberOfLines == 1 || !(t.cell?.wraps ?? false),
+                   t.intrinsicContentSize.width > t.bounds.width + 1 { foreign.append("\(name) cut off: \(t.stringValue)") }
+            }
+            if let b = x as? NSButton { inspect(b.title, name); if let p = b as? NSPopUpButton { p.itemTitles.forEach { inspect($0, name) } } }
+            x.subviews.forEach(walk)
+        }
+        walk(w.contentView!); inspect(w.title, name)
+        w.toolbar?.items.forEach { inspect($0.label, name); inspect($0.toolTip ?? "", name) }
         w.displayIfNeeded()
         let view = w.contentView!.superview!
         let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
@@ -268,7 +284,7 @@ MainActor.assumeIsolated {
     press(24); check(v.canvas.fit == .free, "zoom in"); press(18); check(v.canvas.zoom == 1, "100%")
     v.startShow(0.2, random: false, loop: true); spin(0.3); v.stopShow()
     check(v.url?.lastPathComponent == "p10.jpg", "slideshow advances")
-    press(17); spin(1); shot(NSApp.windows.first { $0.title.hasPrefix("ภาพย่อ") }!, "thumbs.png")
+    press(17); spin(1); shot(NSApp.windows.first { $0.title.hasPrefix(T("ภาพย่อ", "Thumbnails")) }!, "thumbs.png")
     check(v.thumbs.grid.selectionIndexPaths == [IndexPath(item: 2, section: 0)], "thumbnails highlight the open picture")
     check(v.thumbs.grid.item(at: 2)?.view.layer?.backgroundColor != nil, "highlight is drawn")
 
@@ -298,11 +314,11 @@ MainActor.assumeIsolated {
     check(v.url?.lastPathComponent == "p10 (2).jpg" && corners(v.canvas.image!) == "BRWG" && (try! Data(contentsOf: jpg)) == jpgBefore, "lossless dialog makes a new file")
     try! fm.removeItem(at: v.url!); v.open([jpg])
     var answer = false
-    dialog("confirm", ok: true) { answer = confirm("ย้าย p10.jpg ไปถังขยะ?", "กู้คืนได้จากถังขยะ", ok: "ย้ายไปถังขยะ") }
+    dialog("confirm", ok: true) { answer = confirm(T("ย้าย p10.jpg ไปถังขยะ?", "Move p10.jpg to the Trash?"), T("กู้คืนได้จากถังขยะ", "You can get it back from the Trash."), ok: T("ย้ายไปถังขยะ", "Move to Trash")) }
     check(answer, "confirm: OK means yes")
-    dialog("confirm2", ok: false) { answer = confirm("ย้าย p10.jpg ไปถังขยะ?", "กู้คืนได้จากถังขยะ", ok: "ย้ายไปถังขยะ") }
+    dialog("confirm2", ok: false) { answer = confirm(T("ย้าย p10.jpg ไปถังขยะ?", "Move p10.jpg to the Trash?"), T("กู้คืนได้จากถังขยะ", "You can get it back from the Trash."), ok: T("ย้ายไปถังขยะ", "Move to Trash")) }
     check(!answer, "confirm: cancel means no")
-    dialog("error", ok: true) { showError("ใช้ได้เฉพาะไฟล์ JPG") }
+    dialog("error", ok: true) { showError(T("ใช้ได้เฉพาะไฟล์ JPG", "This works with JPG files only")) }
     v.rotateRight()
     dialog("unsaved", ok: false) { v.nextFile() }        // the leftmost button is "do not save"
     check(v.url?.lastPathComponent == "p11.jpg" && !v.dirty, "unsaved changes: discard moves on")
@@ -311,11 +327,11 @@ MainActor.assumeIsolated {
     let esc = Timer(timeInterval: 0.3, repeats: false) { _ in MainActor.assumeIsolated {
         func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }
         let b = all(NSApp.modalWindow!.contentView!).compactMap { $0 as? NSButton }
-        titles = b.map(\.title); b.first { $0.title == "ยกเลิก" }!.performClick(nil)
+        titles = b.map(\.title); b.first { $0.title == T("ยกเลิก", "Cancel") }!.performClick(nil)
         NSApp.postEvent(NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)!, atStart: false)
     } }
     RunLoop.main.add(esc, forMode: .common); v.nextFile()
-    check(titles == ["ไม่บันทึก", "ยกเลิก", "บันทึกเป็น…"] && v.url == jpg && v.dirty, "unsaved changes: cancel keeps the edit")
+    check(titles == [T("ไม่บันทึก", "Don't Save"), T("ยกเลิก", "Cancel"), T("บันทึกเป็น…", "Save As…")] && v.url == jpg && v.dirty, "unsaved changes: cancel keeps the edit")
     v.undoEdit()
     dialog("info", ok: true) { v.showInfo() }
     dialog("resize", ok: true, { v.resize() }) { f, _ in
@@ -350,9 +366,12 @@ MainActor.assumeIsolated {
 
     v.batch.open(adding: [s]); spin(0.4)
     check(v.batch.files.count == 4 && v.batch.job() != nil, "batch window takes a folder")
-    shot(NSApp.windows.first { $0.title.hasPrefix("แปลงไฟล์") }!, "batch.png")
+    shot(NSApp.windows.first { $0.title.hasPrefix(T("แปลงไฟล์", "Batch")) }!, "batch.png")
     var broken: [String] = []
     for top in NSApp.mainMenu!.items { for i in top.submenu!.items where i.target === v && !v.responds(to: i.action) { broken.append(i.title) } }
+    @MainActor func menus(_ m: NSMenu) { inspect(m.title, "menu"); m.items.forEach { inspect($0.title, "menu"); if let s = $0.submenu { menus(s) } } }
+    menus(NSApp.mainMenu!); Effect.allCases.forEach { inspect($0.name, "effect") }
+    check(foreign.isEmpty, "all text is in the chosen language and fits \(foreign)")
     check(NSApp.mainMenu!.items.count == 5 && broken.isEmpty, "every menu item has a working action \(broken)")
 }
 print(bad == 0 ? "ALL PASSED" : "\(bad) FAILED")

@@ -39,15 +39,15 @@ enum LosslessJPEG {
         if stripMetadata { segs = Metadata.stripped(segs) }
 
         if total != .none, !fits || f.hasExtraImages {
-            if stripMetadata, f.hasExtraImages { throw AppError("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงลบข้อมูลกล้องแบบไม่บีบอัดใหม่ไม่ได้") }
+            if stripMetadata, f.hasExtraImages { throw AppError(T("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงลบข้อมูลกล้องแบบไม่บีบอัดใหม่ไม่ได้", "this file has another picture inside (such as HDR), so its camera data cannot be removed losslessly")) }
             guard try Metadata.setOrientation(&segs, total.exif, mayGrow: !f.hasExtraImages) else {
-                throw AppError("ไฟล์นี้หมุนแบบไม่เสียคุณภาพไม่ได้")
+                throw AppError(T("ไฟล์นี้หมุนแบบไม่เสียคุณภาพไม่ได้", "this file cannot be rotated losslessly"))
             }
             return (f.withSegments(segs), .tag)
         }
         if total == .none {
             // Already upright: copy the picture data untouched.
-            if stripMetadata, f.hasExtraImages { throw AppError("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงลบข้อมูลกล้องแบบไม่บีบอัดใหม่ไม่ได้") }
+            if stripMetadata, f.hasExtraImages { throw AppError(T("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงลบข้อมูลกล้องแบบไม่บีบอัดใหม่ไม่ได้", "this file has another picture inside (such as HDR), so its camera data cannot be removed losslessly")) }
             if Metadata.orientation(segs) != 1 { _ = try Metadata.setOrientation(&segs, 1, mayGrow: false) }
             return (f.withSegments(segs), .blocks)
         }
@@ -60,7 +60,7 @@ enum LosslessJPEG {
     /// `rect` is in displayed pixels, origin top-left. Two of its sides may move outward by up to 15 pixels to meet the block grid.
     static func cropped(_ data: Data, _ rect: CGRect) throws -> Data {
         let f = try JPEGFile(data)
-        if f.hasExtraImages { throw AppError("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงครอปแบบไม่เสียคุณภาพไม่ได้") }
+        if f.hasExtraImages { throw AppError(T("ไฟล์นี้มีรูปซ้อนอยู่ข้างใน (เช่น HDR) จึงครอปแบบไม่เสียคุณภาพไม่ได้", "this file has another picture inside (such as HDR), so it cannot be cropped losslessly")) }
         var segs = f.segments
         let t = Turn(exif: Metadata.orientation(segs))
         let W = t.transpose ? f.height : f.width, H = t.transpose ? f.width : f.height
@@ -69,7 +69,7 @@ enum LosslessJPEG {
         if t.flipH { (x0, x1) = (W - x1, W - x0) }
         if t.flipV { (y0, y1) = (H - y1, H - y0) }
         if t.transpose { (x0, y0, x1, y1) = (y0, x0, y1, x1) }
-        guard x1 > x0, y1 > y0 else { throw AppError("พื้นที่ที่เลือกว่างเปล่า") }
+        guard x1 > x0, y1 > y0 else { throw AppError(T("พื้นที่ที่เลือกว่างเปล่า", "the selected area is empty")) }
         x0 -= x0 % (8 * f.hMax); y0 -= y0 % (8 * f.vMax)
         let out = try f.decode().cropped(x0, y0, x1 - x0, y1 - y0)
         Metadata.pictureChanged(&segs, width: out.width, height: out.height)
@@ -80,7 +80,7 @@ enum LosslessJPEG {
     private static func encodeChecked(_ p: Coefficients, _ segs: [JPEGFile.Segment]) throws -> Data {
         let data = try p.encoded(segs)
         let back = try JPEGFile(data).decode()
-        guard back.sameCoefficients(as: p) else { throw AppError("ตรวจทานผลลัพธ์แล้วไม่ตรงกับต้นฉบับ จึงไม่บันทึก") }
+        guard back.sameCoefficients(as: p) else { throw AppError(T("ตรวจทานผลลัพธ์แล้วไม่ตรงกับต้นฉบับ จึงไม่บันทึก", "the result did not match the original when checked, so it was not saved")) }
         return data
     }
 }
@@ -90,7 +90,7 @@ enum LosslessJPEG {
 private let zigzag: [Int] = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28,
     35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63]
 
-private func damaged() -> AppError { AppError("ข้อมูลในไฟล์ JPG เสียหายหรือไม่ครบ") }
+private func damaged() -> AppError { AppError(T("ข้อมูลในไฟล์ JPG เสียหายหรือไม่ครบ", "the JPG data is damaged or incomplete")) }
 private func be16(_ b: [UInt8], _ i: Int) -> Int { Int(b[i]) << 8 | Int(b[i + 1]) }
 
 struct JPEGFile {
@@ -107,14 +107,14 @@ struct JPEGFile {
 
     init(_ d: Data) throws {
         bytes = [UInt8](d)
-        guard bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { throw AppError("ไฟล์นี้ไม่ใช่ JPG จริง") }
+        guard bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { throw AppError(T("ไฟล์นี้ไม่ใช่ JPG จริง", "this file is not really a JPG")) }
         var i = 2, leading = true
         while true {
             let start = i
             guard let (m, body, next) = try JPEGFile.segment(bytes, i) else { throw damaged() }
             i = next
             if (0xE0...0xEF).contains(m) || m == 0xFE {
-                guard leading else { throw AppError("โครงสร้าง JPG แบบนี้ยังไม่รองรับ") }
+                guard leading else { throw AppError(T("โครงสร้าง JPG แบบนี้ยังไม่รองรับ", "this JPG structure is not supported yet")) }
                 let s = Array(bytes[body])
                 segments.append(Segment(marker: m, body: s))
                 if m == 0xE2, s.starts(with: Array("MPF\0".utf8)) { hasExtraImages = true }
@@ -124,7 +124,7 @@ struct JPEGFile {
             switch m {
             case 0xC0, 0xC1, 0xC2:
                 let b = Array(bytes[body])
-                guard b.count >= 6, b[0] == 8 else { throw AppError("รองรับเฉพาะ JPG แบบ 8 บิต") }
+                guard b.count >= 6, b[0] == 8 else { throw AppError(T("รองรับเฉพาะ JPG แบบ 8 บิต", "only 8-bit JPG files are supported")) }
                 height = be16(b, 1); width = be16(b, 3); progressive = m == 0xC2
                 let n = Int(b[5])
                 guard width > 0, height > 0, (1...4).contains(n), b.count >= 6 + 3 * n else { throw damaged() }
@@ -136,7 +136,7 @@ struct JPEGFile {
                     components.append(c)
                 }
                 hMax = components.map(\.h).max()!; vMax = components.map(\.v).max()!
-            case 0xC3, 0xC5...0xC7, 0xC9...0xCB, 0xCD...0xCF: throw AppError("JPG ชนิดพิเศษนี้ยังไม่รองรับ")
+            case 0xC3, 0xC5...0xC7, 0xC9...0xCB, 0xCD...0xCF: throw AppError(T("JPG ชนิดพิเศษนี้ยังไม่รองรับ", "this special kind of JPG is not supported yet"))
             case 0xDA:
                 guard !components.isEmpty else { throw damaged() }
                 return
@@ -203,7 +203,7 @@ struct JPEGFile {
             case 0xDD:
                 guard r.count >= 2 else { throw damaged() }
                 restart = be16(bytes, p)
-            case 0xDC: throw AppError("โครงสร้าง JPG แบบนี้ยังไม่รองรับ")
+            case 0xDC: throw AppError(T("โครงสร้าง JPG แบบนี้ยังไม่รองรับ", "this JPG structure is not supported yet"))
             case 0xDA:
                 let n = Int(bytes[p])
                 guard (1...4).contains(n), r.count >= 4 + 2 * n else { throw damaged() }
