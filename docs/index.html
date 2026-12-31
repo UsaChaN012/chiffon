@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chiffon โปรแกรมดูรูปสำหรับ Mac</title>
+<meta name="description" content="เปิดรูปเร็ว เลื่อนทั้งโฟลเดอร์ด้วยปุ่มลูกศร หมุน JPG โดยไม่บีบอัดใหม่ และแปลงไฟล์ทีละหลายรูป สำหรับ Mac ชิป Apple">
+<meta name="theme-color" content="#f7a9b8">
+<meta property="og:title" content="Chiffon โปรแกรมดูรูปสำหรับ Mac">
+<meta property="og:description" content="เปิดรูปเร็ว หมุน JPG โดยไม่บีบอัดใหม่ แปลงไฟล์ทีละหลายรูป">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">ข้ามไปเนื้อหา</a>
+
+<header class="hero">
+  <nav class="bar" aria-label="เมนูหลัก">
+    <a class="brand" href="#main"><img src="img/icon.png" width="40" height="40" alt="">Chiffon</a>
+    <ul>
+      <li><a href="#try">ลองกดดู</a></li>
+      <li><a href="#lossless">JPG ไม่เสียคุณภาพ</a></li>
+      <li><a href="#install">วิธีติดตั้ง</a></li>
+    </ul>
+  </nav>
+  <div class="hero-body">
+    <div class="hero-text">
+      <h1>ดูรูปบน Mac ได้เบาเหมือนชิฟฟ่อน</h1>
+      <p>เปิดรูปหนึ่งรูป แล้วกดลูกศรดูต่อได้ทั้งโฟลเดอร์ หมุน ครอป แปลงไฟล์ และเปลี่ยนชื่อทีละหลายรูปได้ในแอปเดียว</p>
+      <a class="button" href="download/Chiffon-1.0.zip" download>ดาวน์โหลด Chiffon 1.0</a>
+      <p class="needs">ไฟล์ zip ขนาด 669 KB ใช้กับ macOS 14 ขึ้นไป บน Mac ชิป Apple (M1 ขึ้นไป)</p>
+    </div>
+    <div class="cake" aria-hidden="true">
+      <img src="img/icon.png" width="512" height="512" alt="">
+      <canvas></canvas>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section id="try" class="try">
+    <div class="intro">
+      <h2>ลองกดดูก่อนโหลด</h2>
+      <p>คลิกที่หน้าต่างนี้ แล้วใช้ปุ่มเดียวกับในแอปจริงได้เลย ถ้าไม่มีคีย์บอร์ดก็กดปุ่มข้างล่างแทน</p>
+    </div>
+    <div class="window" id="demo" tabindex="0" role="group" aria-label="ตัวอย่าง Chiffon กดลูกศรเพื่อเปลี่ยนรูป กด R L H V F เพื่อหมุนและพลิก">
+      <div class="title"><i></i><i></i><i></i><b id="d-name">chiffon.jpg</b></div>
+      <div class="stage"><img id="d-img" src="img/chiffon.jpg" width="1280" height="960" alt="ภาพวาดเค้กชิฟฟ่อนบนจาน"></div>
+      <div class="status" id="d-status" role="status">1280 × 960 | 1/6</div>
+      <div class="keys">
+        <button data-k="prev"><kbd>←</kbd>รูปก่อน</button>
+        <button data-k="next"><kbd>→</kbd>รูปถัดไป</button>
+        <button data-k="l"><kbd>L</kbd>หมุนซ้าย</button>
+        <button data-k="r"><kbd>R</kbd>หมุนขวา</button>
+        <button data-k="h"><kbd>H</kbd>กลับซ้ายขวา</button>
+        <button data-k="v"><kbd>V</kbd>กลับบนล่าง</button>
+        <button data-k="in"><kbd>+</kbd>ซูมเข้า</button>
+        <button data-k="out"><kbd>−</kbd>ซูมออก</button>
+        <button data-k="f"><kbd>F</kbd>พอดีหน้าต่าง</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lossless" class="lossless">
+    <div class="intro">
+      <h2>หมุน JPG กี่รอบ ภาพก็ไม่เปลี่ยน</h2>
+      <p>ปกติทุกครั้งที่หมุนแล้วบันทึก JPG รูปจะถูกบีบอัดใหม่และจุดภาพเพี้ยนไปจากต้นฉบับ Chiffon ย้ายข้อมูลภาพชุดเดิมไปวางในทิศใหม่ จึงไม่ต้องบีบอัดซ้ำ</p>
+    </div>
+    <div class="compare">
+      <figure>
+        <canvas id="c-lossy" width="640" height="480" role="img" aria-label="ภาพที่หมุนแล้วบันทึกซ้ำ"></canvas>
+        <figcaption><strong>หมุนแล้วบันทึกใหม่ทุกครั้ง</strong><span id="c-lossy-t" role="status">ยังไม่ได้หมุน</span></figcaption>
+      </figure>
+      <figure>
+        <canvas id="c-exact" width="640" height="480" role="img" aria-label="ภาพที่หมุนด้วยวิธีของ Chiffon"></canvas>
+        <figcaption><strong>หมุนด้วยวิธีของ Chiffon</strong><span id="c-exact-t">ข้อมูลภาพชุดเดิม ไม่มีจุดเพี้ยน</span></figcaption>
+      </figure>
+    </div>
+    <div class="actions">
+      <button class="button light" id="c-run">หมุนครบรอบ 10 ครั้ง</button>
+      <label><input type="checkbox" id="c-map"> แสดงเฉพาะจุดที่เพี้ยน</label>
+    </div>
+    <p class="note">ฝั่งซ้ายบีบอัด JPG จริงในเบราว์เซอร์ของคุณที่คุณภาพ 75 ส่วนแอปจะใช้วิธีไม่บีบอัดใหม่เมื่อเลือก “แก้ JPG แบบไม่เสียคุณภาพ” หรือกด ⇧J ถ้าขนาดรูปหารด้วยบล็อกของ JPG ไม่ลงตัว แอปจะเปลี่ยนป้ายบอกทิศทางในไฟล์แทน ซึ่งไม่แตะข้อมูลภาพเช่นกัน</p>
+  </section>
+
+  <section class="batch">
+    <div class="intro">
+      <h2>ทำทีเดียวทั้งโฟลเดอร์</h2>
+      <p>กด <kbd>B</kbd> เลือกรูป แล้วแปลงเป็น JPG, PNG, HEIC, TIFF, GIF, BMP, JPEG 2000 หรือ PDF ย่อขนาด ใส่เอฟเฟกต์ และตั้งชื่อใหม่ตามวันที่ถ่ายหรือเลขลำดับได้พร้อมกัน</p>
+    </div>
+    <img class="shot" src="img/app-batch.png" width="1760" height="1184" loading="lazy" alt="หน้าต่างแปลงไฟล์ของ Chiffon ด้านซ้ายเป็นรายชื่อรูป ด้านขวาเป็นตัวเลือกชนิดไฟล์ คุณภาพ ขนาด และรูปแบบชื่อ">
+  </section>
+
+  <section class="thumbs">
+    <img class="shot" src="img/app-thumbs.png" width="1640" height="760" loading="lazy" alt="หน้าต่างภาพย่อของ Chiffon แสดงรูปขนมหกรูปในโฟลเดอร์">
+    <div class="intro">
+      <h2>งานเล็ก ๆ ที่ต้องทำกับรูปทุกวัน</h2>
+      <ul>
+        <li>ดูภาพย่อทั้งโฟลเดอร์ และเปิดสไลด์โชว์</li>
+        <li>ปรับขนาด ครอป หมุนตามองศา เพิ่มขอบ และใส่ข้อความ</li>
+        <li>ปรับสี เพิ่มความคม ลดจุดรบกวน และลบตาแดง</li>
+        <li>จับภาพบางส่วนของหน้าจอ แล้วแก้ต่อได้ทันที</li>
+        <li>ดูข้อมูลกล้อง และเปิด PDF หรือ TIFF หลายหน้า</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <div class="intro">
+      <h2>ติดตั้งและเปิดครั้งแรก</h2>
+      <p>Chiffon รุ่นนี้ยังไม่ได้ผ่านการรับรอง (notarize) จาก Apple ครั้งแรก macOS จึงจะเตือนและไม่ยอมเปิด ถ้าคุณตัดสินใจใช้ ให้อนุญาตเองตามขั้นตอนนี้ ทำครั้งเดียวต่อหนึ่งเวอร์ชัน</p>
+      <a class="button" href="download/Chiffon-1.0.zip" download>ดาวน์โหลด Chiffon 1.0</a>
+    </div>
+    <ol>
+      <li>เปิดไฟล์ zip แล้วลาก Chiffon ไปไว้ในโฟลเดอร์ Applications</li>
+      <li>ดับเบิลคลิก Chiffon เมื่อมีคำเตือน ให้กด Done หรือ OK เพื่อปิด</li>
+      <li>เปิด System Settings เลือก Privacy &amp; Security แล้วเลื่อนลงไปกด Open Anyway</li>
+      <li>ยืนยันด้วยรหัสผ่านหรือ Touch ID แล้วแอปจะเปิดขึ้น</li>
+    </ol>
+    <div class="privacy">
+      <h3>รูปของคุณอยู่ในเครื่องเท่านั้น</h3>
+      <p>Chiffon ทำงานใน sandbox ของ macOS และไม่ได้ขอสิทธิ์ใช้อินเทอร์เน็ต จึงส่งรูปออกไปไหนไม่ได้ แอปเปิดได้เฉพาะไฟล์และโฟลเดอร์ที่คุณเลือกเอง</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Chiffon 1.0 เมนูในแอปเป็นภาษาไทย</p>
+  <p>ภาพขนมในหน้านี้วาดขึ้นใหม่สำหรับ Chiffon</p>
+  <p><a href="https://github.com/UsaChaN012/chiffon">ดูซอร์สโค้ดบน GitHub</a></p>
+</footer>
+<script src="site.js" defer></script>
+<script src="cake.js" defer></script>
+</body>
+</html>
