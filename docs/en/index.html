@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chiffon, a picture viewer for Mac</title>
+<meta name="description" content="Open pictures fast, move through a folder with the arrow keys, rotate JPGs without recompressing them, and convert many files at once. For Macs with Apple silicon.">
+<meta name="theme-color" content="#f7a9b8">
+<meta property="og:title" content="Chiffon, a picture viewer for Mac">
+<meta property="og:description" content="Open pictures fast, rotate JPGs without recompressing them, and convert many files at once.">
+<link rel="alternate" hreflang="th" href="https://usachan012.github.io/chiffon/">
+<link rel="alternate" hreflang="en" href="https://usachan012.github.io/chiffon/en/">
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600&family=Mitr:wght@500&display=swap">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+  <nav class="bar" aria-label="Main menu">
+    <a class="brand" href="#main"><img src="../img/icon.png" width="40" height="40" alt="">Chiffon</a>
+    <ul>
+      <li><a href="#try">Try it</a></li>
+      <li><a href="#lossless">Lossless JPG</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a class="lang" href="../" lang="th" hreflang="th">ไทย</a></li>
+    </ul>
+  </nav>
+  <div class="hero-body">
+    <div class="hero-text">
+      <h1>A Mac picture viewer, light as chiffon</h1>
+      <p>Open one picture, then use the arrow keys to see the rest of the folder. Rotate, crop, convert and rename many pictures at once, all in one app.</p>
+      <a class="button" href="../download/Chiffon-1.0.zip" download>Download Chiffon 1.0</a>
+      <p class="needs">681 KB zip file. Needs macOS 14 or later on a Mac with Apple silicon (M1 or later).</p>
+    </div>
+    <div class="cake" aria-hidden="true">
+      <img src="../img/icon.png" width="512" height="512" alt="">
+      <canvas></canvas>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section id="try" class="try">
+    <div class="intro">
+      <h2>Try it before you download</h2>
+      <p>Click this window and use the same keys as in the real app. No keyboard? Use the buttons below the picture.</p>
+    </div>
+    <div class="window" id="demo" tabindex="0" role="group" aria-label="Chiffon demo. Use the arrow keys to change pictures, R and L to rotate, H and V to flip, and F to fit the window.">
+      <div class="title"><i></i><i></i><i></i><b id="d-name">chiffon.jpg</b></div>
+      <div class="stage"><img id="d-img" src="../img/chiffon.jpg" width="1280" height="960" alt="Drawing of a chiffon cake on a plate"></div>
+      <div class="status" id="d-status" role="status">1280 × 960 | 1/6</div>
+      <div class="keys">
+        <button data-k="prev"><kbd>←</kbd>Previous</button>
+        <button data-k="next"><kbd>→</kbd>Next</button>
+        <button data-k="l"><kbd>L</kbd>Rotate left</button>
+        <button data-k="r"><kbd>R</kbd>Rotate right</button>
+        <button data-k="h"><kbd>H</kbd>Flip horizontally</button>
+        <button data-k="v"><kbd>V</kbd>Flip vertically</button>
+        <button data-k="in"><kbd>+</kbd>Zoom in</button>
+        <button data-k="out"><kbd>−</kbd>Zoom out</button>
+        <button data-k="f"><kbd>F</kbd>Fit window</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lossless" class="lossless">
+    <div class="intro">
+      <h2>Rotate a JPG as often as you like. The picture stays the same</h2>
+      <p>Usually, each time you rotate and save a JPG, it is compressed again and its pixels drift from the original. Chiffon moves the existing image data into the new direction instead, so nothing is compressed again.</p>
+    </div>
+    <div class="compare">
+      <figure>
+        <canvas id="c-lossy" width="640" height="480" role="img" aria-label="Picture rotated and saved again each time"></canvas>
+        <figcaption><strong>Rotated and saved again each time</strong><span id="c-lossy-t" role="status">Not rotated yet</span></figcaption>
+      </figure>
+      <figure>
+        <canvas id="c-exact" width="640" height="480" role="img" aria-label="Picture rotated the Chiffon way"></canvas>
+        <figcaption><strong>Rotated the Chiffon way</strong><span id="c-exact-t">Same image data, no changed pixels</span></figcaption>
+      </figure>
+    </div>
+    <div class="actions">
+      <button class="button light" id="c-run">Make 10 full turns</button>
+      <label><input type="checkbox" id="c-map"> Show only the changed pixels</label>
+    </div>
+    <p class="note">The left side really compresses a JPG in your browser, at quality 75. In the app, choose “Lossless JPG Edit” or press ⇧J to avoid recompressing. If the picture’s size does not divide evenly into JPG blocks, the app changes the direction tag in the file instead, which also leaves the image data untouched.</p>
+  </section>
+
+  <section class="batch">
+    <div class="intro">
+      <h2>Do a whole folder in one go</h2>
+      <p>Press <kbd>B</kbd>, choose your pictures, and convert them to JPG, PNG, HEIC, TIFF, GIF, BMP, JPEG 2000 or PDF. You can resize them, add an effect, and rename them by date taken or number at the same time.</p>
+    </div>
+    <img class="shot" src="../img/app-batch-en.png" width="1760" height="1184" loading="lazy" alt="Chiffon’s batch window, with the list of pictures on the left and options for file type, quality, size and name on the right">
+  </section>
+
+  <section class="thumbs">
+    <img class="shot" src="../img/app-thumbs-en.png" width="1640" height="760" loading="lazy" alt="Chiffon’s thumbnail window showing six dessert pictures in a folder">
+    <div class="intro">
+      <h2>The small picture jobs you do every day</h2>
+      <ul>
+        <li>See a folder as thumbnails, or play it as a slideshow</li>
+        <li>Resize, crop, rotate by any angle, add a border or text</li>
+        <li>Adjust colors, sharpen, reduce noise and remove red eye</li>
+        <li>Capture part of your screen and edit it right away</li>
+        <li>See camera details, and open PDF or TIFF files with many pages</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install" class="install">
+    <div class="intro">
+      <h2>Install and open it the first time</h2>
+      <p>This version of Chiffon is not notarized by Apple, so macOS warns you and will not open it the first time. If you decide to use it, allow it yourself with these steps. You do this once for each version.</p>
+      <a class="button" href="../download/Chiffon-1.0.zip" download>Download Chiffon 1.0</a>
+    </div>
+    <ol>
+      <li>Open the zip file and drag Chiffon to your Applications folder</li>
+      <li>Double-click Chiffon. When the warning appears, click Done or OK to close it</li>
+      <li>Open System Settings, choose Privacy &amp; Security, then scroll down and click Open Anyway</li>
+      <li>Confirm with your password or Touch ID, and the app opens</li>
+    </ol>
+    <div class="privacy">
+      <h3>Your pictures stay on your Mac</h3>
+      <p>Chiffon runs in the macOS sandbox and does not ask for internet access, so it cannot send your pictures anywhere. It can open only the files and folders you choose.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Chiffon 1.0 works in English and Thai</p>
+  <p>The dessert pictures on this page were drawn for Chiffon</p>
+  <p><a href="https://github.com/UsaChaN012/chiffon">See the source code on GitHub</a></p>
+</footer>
+<script src="../site.js" defer></script>
+<script src="../cake.js" defer></script>
+</body>
+</html>

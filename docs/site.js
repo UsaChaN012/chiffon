@@ -1,10 +1,13 @@
 // Interactive parts of the page: the viewer you can try, and the JPG comparison.
 (() => {
+  const base = document.currentScript.src;      // the English page is one folder down
   const $ = id => document.getElementById(id);
+  const T = (th, en) => document.documentElement.lang === "th" ? th : en;
+  const pic = name => new URL(`img/${name}.jpg`, base).href;
 
   // Viewer. Keys work only while the window has focus, so they never fight with the page or a screen reader.
-  const files = [["chiffon", "ภาพวาดเค้กชิฟฟ่อนบนจาน"], ["dango", "ภาพวาดดังโงะสามไม้"], ["kompeito", "ภาพวาดลูกกวาดคมเปโต"],
-                 ["macaron", "ภาพวาดมาการองวางซ้อนกัน"], ["meringue", "ภาพวาดเมอแรงก์บนถาด"], ["pudding", "ภาพวาดพุดดิ้งราดคาราเมล"]];
+  const files = [["chiffon", T("ภาพวาดเค้กชิฟฟ่อนบนจาน", "Drawing of a chiffon cake on a plate")], ["dango", T("ภาพวาดดังโงะสามไม้", "Drawing of three sticks of dango")], ["kompeito", T("ภาพวาดลูกกวาดคมเปโต", "Drawing of kompeito candy")],
+                 ["macaron", T("ภาพวาดมาการองวางซ้อนกัน", "Drawing of stacked macarons")], ["meringue", T("ภาพวาดเมอแรงก์บนถาด", "Drawing of meringues on a tray")], ["pudding", T("ภาพวาดพุดดิ้งราดคาราเมล", "Drawing of a pudding with caramel")]];
   const demo = $("demo"), img = $("d-img"), stage = img.parentElement;
   let n = 0, m = [1, 0, 0, 1], zoom = 1;
   const times = (a, b) => [a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1], a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3]];
@@ -17,9 +20,9 @@
   function show(i) {
     n = (i + files.length) % files.length; m = [1, 0, 0, 1]; zoom = 1;
     const t = img.style.transition; img.style.transition = "none";
-    img.src = `img/${files[n][0]}.jpg`; img.alt = files[n][1]; $("d-name").textContent = files[n][0] + ".jpg";
+    img.src = pic(files[n][0]); img.alt = files[n][1]; $("d-name").textContent = files[n][0] + ".jpg";
     draw(); img.offsetWidth; img.style.transition = t;
-    new Image().src = `img/${files[(n + 1) % files.length][0]}.jpg`;
+    new Image().src = pic(files[(n + 1) % files.length][0]);
   }
   const acts = {
     prev: () => show(n - 1), next: () => show(n + 1),
@@ -60,7 +63,8 @@
     }
     left.putImageData(map.checked ? d : b, 0, 0);
     if (map.checked) { right.fillStyle = "#000"; right.fillRect(0, 0, W, H); } else right.putImageData(a, 0, 0);
-    if (turns) $("c-lossy-t").textContent = `หมุนครบรอบ ${turns} ครั้ง จุดภาพเพี้ยนไป ${(bad / (W * H) * 100).toFixed(1)}%`;
+    const share = (bad / (W * H) * 100).toFixed(1);
+    if (turns) $("c-lossy-t").textContent = T(`หมุนครบรอบ ${turns} ครั้ง จุดภาพเพี้ยนไป ${share}%`, `${turns} full turns, ${share}% of pixels changed`);
   }
   run.disabled = true;
   const first = new Image();
@@ -69,7 +73,7 @@
     const c = make(W, H), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(first, 0, 0, W, H);
     current = await jpg(c); source = pixels(current); render(); run.disabled = false;
   };
-  first.src = "img/kompeito.jpg";
+  first.src = pic("kompeito");
   run.addEventListener("click", async () => {
     run.disabled = true;
     try { for (let i = 0; i < 10; i++) { for (let q = 0; q < 4; q++) current = await jpg(quarter(current)); turns++; render(); } }

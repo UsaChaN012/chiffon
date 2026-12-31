@@ -37,4 +37,6 @@ SHA-256: `2610042092dbc6bf939e696f94b01d3666b7aa76fcb88c68617ca4de50a2e198`
 
 ## In English
 
+Website and download: https://usachan012.github.io/chiffon/en/
+
 Chiffon is a fast, native image viewer for Apple silicon Macs (macOS 14+), with lossless JPEG rotation and cropping, batch conversion and renaming. The interface is in English and Thai: it follows your Mac, or choose one in the Chiffon menu under Language. This build is not notarized yet, so macOS asks you to allow it in System Settings → Privacy & Security the first time.

@@ -50,7 +50,7 @@ main>.try{padding-top:calc(var(--gap) + 10px);display:grid;gap:36px}
 .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .status{padding:7px 16px;font-size:.875rem;font-variant-numeric:tabular-nums}
 .keys{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px;border-top:1px solid #3a3740}
-.keys button{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 8px;border:0;border-radius:10px;background:#34313b;font-size:.9375rem;transition:background .15s}
+.keys button{display:flex;text-align:left;line-height:1.35;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 8px;border:0;border-radius:10px;background:#34313b;font-size:.9375rem;transition:background .15s}
 .keys button:hover{background:#4a4654} .keys button:active,.keys button.hit{background:var(--crumb);color:var(--ink)}
 .window :focus-visible{outline-color:var(--crumb)}
 
@@ -86,4 +86,5 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 32px;pa
   .stage{aspect-ratio:4/3}
 }
 @media (max-width:560px){ .bar ul li:nth-child(2){display:none} .keys button{flex:1 1 42%} .button{width:100%;text-align:center} }
+@media (max-width:460px){ .bar ul li:first-child{display:none} }
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{transition:none!important} }
